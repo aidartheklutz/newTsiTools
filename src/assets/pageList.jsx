@@ -50,12 +50,21 @@ export const mainPages = [
   },
   {
     id: crypto.randomUUID(),
+    title: "Конструктор таблиц",
+    icon: <i className="bi bi-table"></i>,
+    description: "Создавайте, оформляйте и экспортируйте таблицы",
+    file: "TableGenerator",
+    path: "tablegen",
+  },
+  {
+    id: crypto.randomUUID(),
     title: "Генератор QR",
     icon: <i className="bi bi-qr-code-scan"></i>,
     description: "Легко создайте QR-код для ссылки или текста",
     file: "QrGen",
     path: "qrgen",
   },
+
   {
     id: crypto.randomUUID(),
     title: "Счётчик слов",
@@ -88,13 +97,5 @@ export const mainPages = [
     description: "Небольшие мотивирующие цитаты для поднятия духа",
     file: "Affirmations",
     path: "affirmations",
-  },
-  {
-    id: crypto.randomUUID(),
-    title: "Калькулятор времени",
-    icon: <i className="bi bi-clock-fill"></i>,
-    description: "Unix-метки, форматы дат и арифметика времени",
-    file: "TimeCalc",
-    path: "timecalc",
   },
 ];
