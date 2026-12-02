@@ -365,7 +365,6 @@ export default function TableGenerator() {
 
   return (
     <>
-      <title>Генератор таблиц — TSITools</title>
       <meta
         name="description"
         content="Создавайте и экспортируйте аккуратные таблицы прямо в браузере."
@@ -373,7 +372,7 @@ export default function TableGenerator() {
       <NavBar />
       <main className="content tablegen-page">
         <header className="tablegen-heading">
-          <h1>Генератор таблиц</h1>
+          <h1>Конструктор таблиц</h1>
           <div className="tablegen-export" aria-label="Экспорт таблицы">
             <button
               type="button"
