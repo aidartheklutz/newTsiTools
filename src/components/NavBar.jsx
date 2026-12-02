@@ -52,17 +52,17 @@ export default function NavBar() {
             aria-controls="tools-menu"
             onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
           >
-            <span>Инструменты</span>
             <i
-              className={`bi ${isMenuOpen ? "bi-x-lg" : "bi-list"}`}
+              className={`bi ${isMenuOpen ? "bi-x-lg" : "bi-grid-3x3-gap-fill"}`}
               aria-hidden="true"
             ></i>
+            <span>Инструменты</span>
           </button>
 
           {isMenuOpen && (
             <div className="nav-menu-panel" id="tools-menu">
               <div className="nav-menu-heading">
-                <span>Все инструменты</span>
+                <strong>Другие инструменты</strong>
               </div>
 
               <nav className="nav-menu-grid" aria-label="Инструменты сайта">
@@ -78,17 +78,19 @@ export default function NavBar() {
                     <span className="nav-menu-icon" aria-hidden="true">
                       {page.icon}
                     </span>
-                    <span>{page.title}</span>
+                    <strong className="nav-menu-link-title">{page.title}</strong>
                   </NavLink>
                 ))}
               </nav>
 
               <div className="nav-menu-footer">
                 <NavLink to="/" onClick={closeMenu}>
-                  Главная
+                  <i className="bi bi-house-door-fill" aria-hidden="true"></i>
+                  <span>Главная</span>
                 </NavLink>
                 <NavLink to="/about" onClick={closeMenu}>
-                  О проекте
+                  <i className="bi bi-info-circle-fill" aria-hidden="true"></i>
+                  <span>О проекте</span>
                 </NavLink>
               </div>
             </div>
