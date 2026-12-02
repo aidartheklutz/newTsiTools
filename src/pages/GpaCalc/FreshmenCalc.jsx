@@ -121,14 +121,20 @@ export function FreshmenCalc() {
               </thead>
               <tbody>
                 {renderRow("Математика", freshmenFallSubjects[0])}
-                {renderRow("Английский язык", freshmenFallSubjects[1])}
+                {renderRow("Иностранный язык", freshmenFallSubjects[1])}
                 {renderRow("Физика", freshmenFallSubjects[2])}
                 {renderRow("Информатика", freshmenFallSubjects[3])}
-                {renderRow("История искусства", freshmenFallSubjects[4])}
-                {renderRow("Критическое мышление", freshmenFallSubjects[5])}
+                {renderRow(
+                  "Всемирная история искусства",
+                  freshmenFallSubjects[4],
+                )}
+                {renderRow(
+                  "Основы креативного и критического мышления",
+                  freshmenFallSubjects[5],
+                )}
                 {renderRow("Кыргызский язык", freshmenFallSubjects[6])}
                 {renderRow("Русский язык", freshmenFallSubjects[7])}
-                {renderRow("Всемирная история", freshmenFallSubjects[8])}
+                {renderRow("Всеобщая история", freshmenFallSubjects[8])}
                 {renderRow("География", freshmenFallSubjects[9])}
                 {renderRow("Химия", freshmenFallSubjects[10])}
                 {renderRow("Биология", freshmenFallSubjects[11])}

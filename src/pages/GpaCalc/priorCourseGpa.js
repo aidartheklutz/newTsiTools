@@ -1,8 +1,8 @@
 import {
-  getSecondYearFallSubjects,
+  getMajorFallSubjects,
   gpaGradeMap,
   gpaGradeOptions,
-} from "./secondYearFallData";
+} from "./majorFallData";
 import {
   FRESHMEN_GPA_STORAGE_KEY,
   freshmenSubjects,
@@ -58,37 +58,49 @@ function getSavedFreshmanTotals() {
   );
 }
 
-function getSavedSecondYearTotals(major) {
+function getSavedMajorYearTotals(major, year) {
   return calculateSavedTotals(
-    getSecondYearFallSubjects(major),
-    readSavedGrades(`gpaGrades:${major}:2:fall`),
+    getMajorFallSubjects(major, year),
+    readSavedGrades(`gpaGrades:${major}:${year}:fall`),
     (subject) => subject.id,
   );
 }
 
-export function getPriorCourseTotals({ major, year }) {
+export function getPriorCourseData({ major, year }) {
   const targetYear = Number(year);
-  const priorTotals = [];
+  const priorCourses = [];
 
   if (targetYear > 1) {
-    priorTotals.push(getSavedFreshmanTotals());
+    priorCourses.push({
+      courseYear: "freshmen",
+      totals: getSavedFreshmanTotals(),
+    });
   }
 
-  // A future third-year calculator will also include the saved second-year
-  // grades for the same major through this branch.
   if (targetYear > 2) {
-    priorTotals.push(getSavedSecondYearTotals(major));
+    priorCourses.push({
+      courseYear: "2",
+      totals: getSavedMajorYearTotals(major, "2"),
+    });
   }
 
-  if (priorTotals.some((totals) => !totals)) {
-    return null;
+  const missingCourseYears = priorCourses
+    .filter(({ totals }) => !totals)
+    .map(({ courseYear }) => courseYear);
+
+  if (missingCourseYears.length) {
+    return { totals: null, missingCourseYears };
   }
 
-  return priorTotals.reduce(
-    (combined, totals) => ({
-      credits: combined.credits + totals.credits,
-      weightedPoints: combined.weightedPoints + totals.weightedPoints,
-    }),
-    { credits: 0, weightedPoints: 0 },
-  );
+  return {
+    totals: priorCourses.reduce(
+      (combined, course) => ({
+        credits: combined.credits + course.totals.credits,
+        weightedPoints:
+          combined.weightedPoints + course.totals.weightedPoints,
+      }),
+      { credits: 0, weightedPoints: 0 },
+    ),
+    missingCourseYears: [],
+  };
 }

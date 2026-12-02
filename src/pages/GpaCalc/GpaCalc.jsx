@@ -1,7 +1,7 @@
 import React from "react";
 import NavBar from "../../components/NavBar";
 import { NavLink } from "react-router";
-import { secondYearMajors } from "./secondYearFallData";
+import { gpaMajors } from "./majorFallData";
 import "./GpaCalc.css";
 
 function GpaCalc() {
@@ -21,9 +21,15 @@ function GpaCalc() {
           </div>
 
           <div className="major-choice-grid">
-            {secondYearMajors.map((major) => (
+            {gpaMajors.map((major) => (
               <section className="major-choice" key={major.slug}>
-                <h2>{major.label}</h2>
+                <h2>
+                  <i
+                    className={`bi ${major.iconClass}`}
+                    aria-hidden="true"
+                  />
+                  {major.label}
+                </h2>
                 <div className="major-choice-buttons">
                   <NavLink to={`/gpa/${major.slug}/2`} className="button-link">
                     Второй курс

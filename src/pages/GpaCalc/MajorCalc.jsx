@@ -4,13 +4,14 @@ import NavBar from "../../components/NavBar";
 import "./CalcTables.css";
 import { CalculatorBackLink } from "./CalculatorBackLink";
 import {
-  getSecondYearFallSubjects,
+  courseYearLabels,
+  getMajorFallSubjects,
   gpaGradeMap,
   gpaGradeOptions,
-  secondYearMajors,
-} from "./secondYearFallData";
+  gpaMajors,
+} from "./majorFallData";
 import { UnavailableCalc } from "./UnavailableCalc";
-import { getPriorCourseTotals } from "./priorCourseGpa";
+import { getPriorCourseData } from "./priorCourseGpa";
 
 function calculateTotals(subjects, grades) {
   return subjects.reduce(
@@ -24,10 +25,57 @@ function calculateTotals(subjects, grades) {
   );
 }
 
+function MissingPriorGradesMessage({ major, missingCourseYears }) {
+  const isFreshmanMissing = missingCourseYears.includes("freshmen");
+  const isSecondYearMissing = missingCourseYears.includes("2");
+
+  if (isFreshmanMissing && isSecondYearMissing) {
+    return (
+      <p className="cgpa-message">
+        Сначала сохраните оценки в калькуляторах{" "}
+        <Link to="/gpa/freshmen" className="cgpa-message-link">
+          первого курса
+        </Link>{" "}
+        и{" "}
+        <Link to={`/gpa/${major}/2`} className="cgpa-message-link">
+          второго курса
+        </Link>
+        .
+      </p>
+    );
+  }
+
+  if (isSecondYearMissing) {
+    return (
+      <p className="cgpa-message">
+        Сначала сохраните оценки в{" "}
+        <Link to={`/gpa/${major}/2`} className="cgpa-message-link">
+          калькуляторе второго курса
+        </Link>
+        .
+      </p>
+    );
+  }
+
+  return (
+    <p className="cgpa-message">
+      Сначала сохраните оценки в{" "}
+      <Link to="/gpa/freshmen" className="cgpa-message-link">
+        калькуляторе первого курса
+      </Link>
+      .
+    </p>
+  );
+}
+
 function AvailableMajorCalc({ major, year, majorLabel }) {
-  const subjects = useMemo(() => getSecondYearFallSubjects(major), [major]);
+  const subjects = useMemo(
+    () => getMajorFallSubjects(major, year),
+    [major, year],
+  );
   const storageKey = `gpaGrades:${major}:${year}:fall`;
   const [includePreviousCourses, setIncludePreviousCourses] = useState(false);
+  const yearLabel = courseYearLabels[year];
 
   const [grades, setGrades] = useState(() => {
     const saved = localStorage.getItem(storageKey);
@@ -55,9 +103,10 @@ function AvailableMajorCalc({ major, year, majorLabel }) {
 
   const currentTotals = calculateTotals(subjects, grades);
   const gpa = currentTotals.weightedPoints / currentTotals.credits;
-  const priorTotals = includePreviousCourses
-    ? getPriorCourseTotals({ major, year })
-    : null;
+  const priorCourseData = includePreviousCourses
+    ? getPriorCourseData({ major, year })
+    : { totals: null, missingCourseYears: [] };
+  const priorTotals = priorCourseData.totals;
   const cumulativeGpa = priorTotals
     ? (currentTotals.weightedPoints + priorTotals.weightedPoints) /
       (currentTotals.credits + priorTotals.credits)
@@ -68,13 +117,15 @@ function AvailableMajorCalc({ major, year, majorLabel }) {
     <>
       <meta
         name="description"
-        content={`${majorLabel}, второй курс | Калькулятор GPA`}
+        content={`${majorLabel}, ${yearLabel} | Калькулятор GPA`}
       />
       <NavBar />
       <div className="content">
         <div className="center-0 gpa-calculator">
           <CalculatorBackLink />
-          <h1>{majorLabel}, второй курс: Калькулятор GPA</h1>
+          <h1>
+            {majorLabel}, {yearLabel}: Калькулятор GPA
+          </h1>
           <div className="calc-table-wrapper">
             <h2>Осенний семестр</h2>
             <table className="calc-table">
@@ -132,13 +183,10 @@ function AvailableMajorCalc({ major, year, majorLabel }) {
               <span>Учитывать GPA за прошлые курсы</span>
             </label>
             {includePreviousCourses && priorTotals === null && (
-              <p className="cgpa-message">
-                Сначала сохраните оценки в{" "}
-                <Link to="/gpa/freshmen" className="cgpa-message-link">
-                  калькуляторе первого курса
-                </Link>
-                .
-              </p>
+              <MissingPriorGradesMessage
+                major={major}
+                missingCourseYears={priorCourseData.missingCourseYears}
+              />
             )}
           </div>
         </div>
@@ -149,8 +197,10 @@ function AvailableMajorCalc({ major, year, majorLabel }) {
 
 export function MajorCalc() {
   const { major, year } = useParams();
-  const majorConfig = secondYearMajors.find((item) => item.slug === major);
-  const isAvailable = year === "2" && majorConfig?.available;
+  const majorConfig = gpaMajors.find((item) => item.slug === major);
+  const isAvailable = Boolean(
+    majorConfig && courseYearLabels[year] && getMajorFallSubjects(major, year).length,
+  );
 
   if (!isAvailable) {
     return <UnavailableCalc />;
