@@ -209,7 +209,7 @@ export function createQuery(
       },
     ],
     model,
-    reasoning: { enabled: false },
+    reasoning: { enabled: true },
   })
     .then((response) => {
       console.log(
