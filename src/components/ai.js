@@ -209,6 +209,7 @@ export function createQuery(
       },
     ],
     model,
+    reasoning: { enabled: false },
   })
     .then((response) => {
       console.log(
@@ -244,6 +245,7 @@ export function createQueryEmail(
       },
     ],
     model,
+    reasoning: { enabled: false },
   })
     .then((response) => {
       console.log(
