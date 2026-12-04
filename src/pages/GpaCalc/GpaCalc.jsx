@@ -2,9 +2,26 @@ import React from "react";
 import NavBar from "../../components/NavBar";
 import { NavLink } from "react-router";
 import { gpaMajors } from "./majorFallData";
+import {
+  PROFILE_STORAGE_KEY,
+  readStoredValue,
+} from "../ProfilePage/profileData";
 import "./GpaCalc.css";
 
 function GpaCalc() {
+  const profile = readStoredValue(PROFILE_STORAGE_KEY, null);
+  const preferredMajor =
+    profile && (profile.course === "2" || profile.course === "3")
+      ? String(profile.major).toLowerCase()
+      : "";
+  const orderedMajors = preferredMajor
+    ? [...gpaMajors].sort((left, right) => {
+        if (left.slug === preferredMajor) return -1;
+        if (right.slug === preferredMajor) return 1;
+        return 0;
+      })
+    : gpaMajors;
+
   return (
     <>
       <meta name="description" content="Калькулятор GPA"></meta>
@@ -21,7 +38,7 @@ function GpaCalc() {
           </div>
 
           <div className="major-choice-grid">
-            {gpaMajors.map((major) => (
+            {orderedMajors.map((major) => (
               <section className="major-choice" key={major.slug}>
                 <h2>
                   <i

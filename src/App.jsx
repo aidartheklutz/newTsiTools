@@ -20,6 +20,7 @@ import NotFound from "./pages/NotFound/NotFound";
 import { DecisionWheel } from "./pages/DecisionWheel/DecisionWheel";
 import { ScrollToTop } from "./components/ScrollToTop";
 import TableGenerator from "./pages/TableGenerator/TableGenerator";
+import ProfilePage from "./pages/ProfilePage/ProfilePage";
 
 // <Route path='' element={<HomePage />} />
 
@@ -30,6 +31,7 @@ function App() {
       <ScrollToTop />
       <Routes>
         <Route index element={<HomePage />} />
+        <Route path="profile" element={<ProfilePage />} />
         <Route path="gpa" element={<GpaCalc />} />
         <Route path="gpa/freshmen" element={<FreshmenCalc />} />
         <Route path="gpa/:major/:year" element={<MajorCalc />} />

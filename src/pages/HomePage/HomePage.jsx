@@ -35,6 +35,24 @@ export function HomePage() {
         </div>
         <div className="center-0">
           <div className="page-grid">
+            <NavLink
+              to="/profile"
+              className="page-grid-tile-link profile-grid-card-link"
+            >
+              <div className="page-grid-tile profile-grid-card">
+                <div className="profile-grid-card-icon" aria-hidden="true">
+                  <i className="bi bi-person-fill"></i>
+                </div>
+                <div>
+                  <p className="page-grid-tile-title">Мой профиль (BETA)</p>
+                  <p>Ваше расписание и напоминания в одном месте</p>
+                </div>
+                <i
+                  className="bi bi-chevron-right profile-grid-card-chevron"
+                  aria-hidden="true"
+                ></i>
+              </div>
+            </NavLink>
             {mainPages.map((page) => {
               return (
                 <NavLink
