@@ -62,6 +62,12 @@ const escapeMarkdown = (value) =>
     .replaceAll("|", "\\|")
     .replace(/\r?\n/g, "<br>");
 
+const normalizeHex = (value) => {
+  const trimmed = value.trim();
+  const withHash = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+  return /^#[0-9a-fA-F]{6}$/.test(withHash) ? withHash.toLowerCase() : null;
+};
+
 const loadSavedTable = () => {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
@@ -119,18 +125,60 @@ function Stepper({
 }
 
 function ColorField({ label, value, onChange }) {
+  const [draft, setDraft] = useState(value);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  const handleTextChange = (event) => {
+    const nextValue = event.target.value;
+    const normalized = normalizeHex(nextValue);
+    setDraft(nextValue);
+    if (normalized) onChange(normalized);
+  };
+
+  const commitTextValue = () => {
+    const normalized = normalizeHex(draft);
+    if (normalized) {
+      setDraft(normalized);
+      onChange(normalized);
+    } else {
+      setDraft(value);
+    }
+  };
+
   return (
-    <label className="tablegen-color-field">
+    <div className="tablegen-color-field">
       <span>{label}</span>
       <span className="tablegen-color-input">
+        <label
+          className="tablegen-color-swatch"
+          style={{ backgroundColor: value }}
+          title={`Открыть выбор цвета: ${label}`}
+        >
+          <input
+            type="color"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            aria-label={`Выбрать цвет: ${label}`}
+          />
+        </label>
         <input
-          type="color"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          className="tablegen-hex-input"
+          type="text"
+          value={draft}
+          maxLength={7}
+          spellCheck="false"
+          aria-label={`${label}, HEX-код`}
+          onChange={handleTextChange}
+          onBlur={commitTextValue}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
         />
-        <code>{value}</code>
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -308,10 +356,13 @@ export default function TableGenerator() {
   };
 
   const clearTable = () => {
-    setRowCount(3);
+    setRowCount(2);
     setColumnCount(3);
-    setCells(createTable(3, 3));
+    setCells(createTable(2, 3));
     setFontFamily(FONT_OPTIONS[0].value);
+    setAccentColor(DEFAULT_TABLE_STATE.accentColor);
+    setBodyBackgroundColor(DEFAULT_TABLE_STATE.bodyBackgroundColor);
+    setBodyTextColor(DEFAULT_TABLE_STATE.bodyTextColor);
     showNotice("Пример таблицы восстановлен");
   };
 
