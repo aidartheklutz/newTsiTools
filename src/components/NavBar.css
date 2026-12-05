@@ -53,7 +53,7 @@
   position: relative;
 }
 
-.nav-mobile-home {
+.nav-mobile-actions {
   display: none;
 }
 
@@ -203,17 +203,26 @@ body .navbar-wrapper .nav-menu-button:hover:not(:disabled) {
     display: none;
   }
 
-  .nav-mobile-home {
+  .nav-mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .nav-mobile-button {
     display: grid;
     width: 44px;
     height: 44px;
     place-items: center;
+    border-radius: 12px;
+    background: var(--surface-soft);
     color: var(--white);
     font-size: 1.45rem;
     text-decoration: none;
   }
 
-  .nav-mobile-home:hover {
+  .nav-mobile-button:hover,
+  .nav-mobile-button.active {
     color: var(--link);
   }
 }

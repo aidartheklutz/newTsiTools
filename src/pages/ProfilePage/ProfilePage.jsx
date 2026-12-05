@@ -12,9 +12,9 @@ import "./ProfilePage.css";
 
 const majors = ["SEST", "DHT", "SFHT", "EHI", "DMDT", "ECOL"];
 const courseLabels = {
-  1: "Первокурсник",
-  2: "Второкурсник",
-  3: "Третьекурсник",
+  1: "Первый курс, ",
+  2: "Второй курс, ",
+  3: "Третий курс, ",
 };
 const weekdays = [
   { value: 1, label: "Понедельник" },
@@ -31,6 +31,29 @@ const timeHours = Array.from({ length: 24 }, (_, index) =>
 const timeMinutes = Array.from({ length: 60 }, (_, index) =>
   String(index).padStart(2, "0"),
 );
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const PROFILE_EXPORT_FORMAT = "tsitools-profile";
+const PROFILE_EXPORT_VERSION = 2;
+const deadlineNotificationStages = [
+  {
+    key: "week",
+    leadTime: 7 * DAY_IN_MS,
+    windowStart: 6 * DAY_IN_MS,
+    message: "Через неделю",
+  },
+  {
+    key: "three-days",
+    leadTime: 3 * DAY_IN_MS,
+    windowStart: 2 * DAY_IN_MS,
+    message: "Через 3 дня",
+  },
+  {
+    key: "one-day",
+    leadTime: DAY_IN_MS,
+    windowStart: 0,
+    message: "Через 1 день",
+  },
+];
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
@@ -59,16 +82,18 @@ function getWeekdayOrder(day) {
   return day === 0 ? 7 : day;
 }
 
-function getBishkekScheduleTime() {
+function getBishkekScheduleTime(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Bishkek",
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).formatToParts(new Date());
+  }).formatToParts(date);
   const values = Object.fromEntries(
-    parts.filter(({ type }) => type !== "literal").map(({ type, value }) => [type, value]),
+    parts
+      .filter(({ type }) => type !== "literal")
+      .map(({ type, value }) => [type, value]),
   );
   const dayByName = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
@@ -83,12 +108,66 @@ function minutesFromTime(value) {
   return hours * 60 + minutes;
 }
 
+function getScheduleSummary(items, date) {
+  if (!items.length) return "Совет: добавьте ваше расписание";
+
+  const current = getBishkekScheduleTime(date);
+  const currentItem = items.find(
+    (item) =>
+      item.day === current.day &&
+      minutesFromTime(item.start) <= current.minutes &&
+      current.minutes < minutesFromTime(item.end),
+  );
+
+  if (currentItem) return `Сейчас идёт: ${currentItem.subject}`;
+
+  const minutesInWeek = 7 * 24 * 60;
+  const nextItem = items
+    .map((item) => {
+      let minutesUntil =
+        ((item.day - current.day + 7) % 7) * 24 * 60 +
+        minutesFromTime(item.start) -
+        current.minutes;
+      if (minutesUntil <= 0) minutesUntil += minutesInWeek;
+      return { item, minutesUntil };
+    })
+    .sort((left, right) => left.minutesUntil - right.minutesUntil)[0];
+
+  if (!nextItem) return "Совет: добавьте ваше расписание";
+
+  const hours = String(Math.floor(nextItem.minutesUntil / 60)).padStart(2, "0");
+  const minutes = String(nextItem.minutesUntil % 60).padStart(2, "0");
+  return `Следующая пара через: ${hours} ч. ${minutes} мин.`;
+}
+
+function getDeadlineSummary(items, timestamp) {
+  const activeItems = items.filter((item) => !item.completed);
+  if (!activeItems.length) {
+    return "Совет: добавьте ваши дедлайны и настройте уведомления";
+  }
+
+  const datedItems = activeItems
+    .map((item) => ({ item, dueAt: new Date(item.date).getTime() }))
+    .filter(({ dueAt }) => !Number.isNaN(dueAt));
+  const upcomingItems = datedItems
+    .filter(({ dueAt }) => dueAt >= timestamp)
+    .sort((left, right) => left.dueAt - right.dueAt);
+  const overdueItems = datedItems
+    .filter(({ dueAt }) => dueAt < timestamp)
+    .sort((left, right) => right.dueAt - left.dueAt);
+  const closestItem =
+    upcomingItems[0]?.item ?? overdueItems[0]?.item ?? activeItems[0];
+
+  return `Ближайший дедлайн: ${closestItem.title}`;
+}
+
 function normalizeImportedProfile(value) {
   if (!value || typeof value !== "object") return null;
   const course = String(value.course);
   const name = typeof value.name === "string" ? value.name.trim() : "";
   const group = typeof value.group === "string" ? value.group.trim() : "";
-  const major = typeof value.major === "string" ? value.major.toUpperCase() : "";
+  const major =
+    typeof value.major === "string" ? value.major.toUpperCase() : "";
   const needsMajor = course === "2" || course === "3";
 
   if (!name || !group || !["1", "2", "3"].includes(course)) return null;
@@ -122,17 +201,63 @@ function normalizeImportedSchedule(value) {
     }));
 }
 
-function normalizeImportedReminders(value) {
+function normalizeImportedDeadlines(value) {
   if (!Array.isArray(value)) return null;
 
-  return value
-    .filter((item) => item && typeof item.title === "string" && item.title.trim())
-    .map((item) => ({
-      id: typeof item.id === "string" ? item.id : createId(),
-      title: item.title.trim(),
-      date: typeof item.date === "string" ? item.date : "",
-      completed: Boolean(item.completed),
-    }));
+  const isValid = value.every(
+    (item) =>
+      item &&
+      typeof item.id === "string" &&
+      item.id.trim() &&
+      typeof item.title === "string" &&
+      item.title.trim() &&
+      typeof item.description === "string" &&
+      typeof item.date === "string" &&
+      (!item.date || !Number.isNaN(new Date(item.date).getTime())) &&
+      typeof item.createdAt === "string" &&
+      !Number.isNaN(new Date(item.createdAt).getTime()) &&
+      typeof item.completed === "boolean",
+  );
+  if (!isValid) return null;
+
+  return value.map((item) => ({
+    id: item.id,
+    title: item.title.trim(),
+    description: item.description.trim(),
+    date: item.date,
+    createdAt: item.createdAt,
+    completed: item.completed,
+  }));
+}
+
+function readStoredReminders() {
+  const storedItems = readStoredValue(REMINDERS_STORAGE_KEY, []);
+  if (!Array.isArray(storedItems)) return [];
+
+  const initializedAt = new Date().toISOString();
+  let changed = false;
+  const initializedItems = storedItems.map((item) => {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      (typeof item.createdAt === "string" &&
+        !Number.isNaN(new Date(item.createdAt).getTime()))
+    ) {
+      return item;
+    }
+
+    changed = true;
+    return { ...item, createdAt: initializedAt };
+  });
+
+  if (changed) {
+    localStorage.setItem(
+      REMINDERS_STORAGE_KEY,
+      JSON.stringify(initializedItems),
+    );
+  }
+
+  return initializedItems;
 }
 
 function formatReminderDate(value) {
@@ -148,9 +273,9 @@ function formatReminderDate(value) {
 function parseReminderDate(value) {
   if (!value.trim()) return "";
 
-  const match = value.trim().match(
-    /^(\d{2})\/(\d{2})\/(\d{4})\s+([01]\d|2[0-3]):([0-5]\d)$/,
-  );
+  const match = value
+    .trim()
+    .match(/^(\d{2})\/(\d{2})\/(\d{4})\s+([01]\d|2[0-3]):([0-5]\d)$/);
   if (!match) return null;
 
   const [, day, month, year, hours, minutes] = match;
@@ -474,7 +599,9 @@ function ScheduleSection({ items, onChange }) {
                         <strong>{item.subject}</strong>
                         {item.place && <span>{item.place}</span>}
                         {isCurrent && (
-                          <span className="schedule-current-label">Сейчас идёт</span>
+                          <span className="schedule-current-label">
+                            Сейчас идёт
+                          </span>
                         )}
                       </div>
                       <button
@@ -482,7 +609,9 @@ function ScheduleSection({ items, onChange }) {
                         className="profile-icon-button profile-delete-button"
                         aria-label={`Удалить ${item.subject}`}
                         onClick={() =>
-                          onChange(items.filter((entry) => entry.id !== item.id))
+                          onChange(
+                            items.filter((entry) => entry.id !== item.id),
+                          )
                         }
                       >
                         <i className="bi bi-trash3" aria-hidden="true"></i>
@@ -501,6 +630,7 @@ function ScheduleSection({ items, onChange }) {
 
 function RemindersSection({ items, onChange }) {
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [date, setDate] = useState("");
   const [dateError, setDateError] = useState("");
   const calendarPickerRef = useRef(null);
@@ -527,10 +657,14 @@ function RemindersSection({ items, onChange }) {
   );
 
   useEffect(() => {
-    if (!notificationsSupported || notificationPermission !== "granted") return undefined;
+    if (!notificationsSupported || notificationPermission !== "granted")
+      return undefined;
 
     const checkReminders = () => {
-      const storedKeys = readStoredValue(REMINDER_NOTIFICATIONS_STORAGE_KEY, []);
+      const storedKeys = readStoredValue(
+        REMINDER_NOTIFICATIONS_STORAGE_KEY,
+        [],
+      );
       const notifiedKeys = new Set(Array.isArray(storedKeys) ? storedKeys : []);
       const now = Date.now();
       let changed = false;
@@ -539,12 +673,33 @@ function RemindersSection({ items, onChange }) {
         if (item.completed || !item.date) return;
 
         const dueAt = new Date(item.date).getTime();
-        const notificationKey = `${item.id}:${item.date}`;
-        if (Number.isNaN(dueAt) || dueAt > now || notifiedKeys.has(notificationKey)) return;
+        const createdAt = new Date(item.createdAt).getTime();
+        if (Number.isNaN(dueAt) || Number.isNaN(createdAt)) return;
 
-        new globalThis.Notification("TSITools: напоминание", {
-          body: item.title,
-          tag: `tsitools-reminder-${item.id}`,
+        const timeUntilDeadline = dueAt - now;
+        const notificationStage =
+          timeUntilDeadline <= 0
+            ? {
+                key: "overdue",
+                message: "Срок истёк",
+              }
+            : deadlineNotificationStages.find(
+                (stage) =>
+                  timeUntilDeadline <= stage.leadTime &&
+                  timeUntilDeadline > stage.windowStart &&
+                  createdAt <= dueAt - stage.leadTime + 60 * 1000,
+              );
+        if (!notificationStage) return;
+
+        const notificationKey =
+          notificationStage.key === "overdue"
+            ? `${item.id}:${item.date}`
+            : `${item.id}:${item.date}:${notificationStage.key}`;
+        if (notifiedKeys.has(notificationKey)) return;
+
+        new globalThis.Notification("TSITools", {
+          body: `${notificationStage.message}: ${item.title}`,
+          tag: `tsitools-reminder-${item.id}-${notificationStage.key}`,
         });
         notifiedKeys.add(notificationKey);
         changed = true;
@@ -579,6 +734,7 @@ function RemindersSection({ items, onChange }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     const normalizedTitle = title.trim();
+    const normalizedDescription = description.trim();
     if (!normalizedTitle) return;
     const normalizedDate = parseReminderDate(date);
 
@@ -592,11 +748,14 @@ function RemindersSection({ items, onChange }) {
       {
         id: createId(),
         title: normalizedTitle,
+        description: normalizedDescription,
         date: normalizedDate,
+        createdAt: new Date().toISOString(),
         completed: false,
       },
     ]);
     setTitle("");
+    setDescription("");
     setDate("");
     setDateError("");
   };
@@ -619,7 +778,9 @@ function RemindersSection({ items, onChange }) {
 
     const [year, month, day] = selectedDate.split("-");
     const timeMatch = date.match(/(?:^|\s)([01]\d|2[0-3]):([0-5]\d)$/);
-    const selectedTime = timeMatch ? `${timeMatch[1]}:${timeMatch[2]}` : "00:00";
+    const selectedTime = timeMatch
+      ? `${timeMatch[1]}:${timeMatch[2]}`
+      : "00:00";
     setDate(`${day}/${month}/${year} ${selectedTime}`);
     setDateError("");
   };
@@ -644,19 +805,28 @@ function RemindersSection({ items, onChange }) {
           <i className="bi bi-bell-fill"></i>
         </span>
         <div>
-          <h2>Напоминания</h2>
+          <h2>Дедлайны</h2>
         </div>
       </div>
 
       <form className="profile-tool-form reminder-form" onSubmit={handleSubmit}>
         <label>
-          <span>Напоминание</span>
+          <span>Название дедлайна</span>
           <input
             type="text"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={placeholder}
             required
+          />
+        </label>
+        <label className="reminder-description-field">
+          <span>Описание задачи</span>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Опишите задачу подробнее (необязательно)"
+            rows="4"
           />
         </label>
         <label>
@@ -693,7 +863,10 @@ function RemindersSection({ items, onChange }) {
           </span>
         </label>
         {dateError && (
-          <p className="profile-form-error reminder-date-error" id="reminder-date-error">
+          <p
+            className="profile-form-error reminder-date-error"
+            id="reminder-date-error"
+          >
             {dateError}
           </p>
         )}
@@ -718,7 +891,7 @@ function RemindersSection({ items, onChange }) {
       {sortedItems.length === 0 ? (
         <div className="profile-empty-state">
           <i className="bi bi-check2-circle" aria-hidden="true"></i>
-          <p>У вас пока нет напоминаний.</p>
+          <p>У вас пока нет дедлайнов.</p>
         </div>
       ) : (
         <div className="reminder-list">
@@ -731,9 +904,7 @@ function RemindersSection({ items, onChange }) {
                 type="button"
                 className="reminder-check-button"
                 aria-label={
-                  item.completed
-                    ? "Вернуть напоминание"
-                    : "Отметить выполненным"
+                  item.completed ? "Вернуть дедлайн" : "Отметить выполненным"
                 }
                 aria-pressed={item.completed}
                 onClick={() => toggleReminder(item.id)}
@@ -745,6 +916,11 @@ function RemindersSection({ items, onChange }) {
               </button>
               <div>
                 <strong>{item.title}</strong>
+                {item.description && (
+                  <p className="reminder-item-description">
+                    {item.description}
+                  </p>
+                )}
                 <time>{formatReminderDate(item.date)}</time>
               </div>
               <button
@@ -836,14 +1012,16 @@ function DataTransferDialog({ action, onClose, onConfirm }) {
             onChange={(event) => setIncludeReminders(event.target.checked)}
           />
           <span>
-            {isExport
-              ? "Включить напоминания в файл"
-              : "Импортировать напоминания из файла"}
+            {isExport ? "Экспортировать дедлайны" : "Импортировать дедлайны"}
           </span>
         </label>
 
         <div className="profile-transfer-actions">
-          <button type="button" className="profile-secondary-button" onClick={onClose}>
+          <button
+            type="button"
+            className="profile-secondary-button"
+            onClick={onClose}
+          >
             Отмена
           </button>
           <button
@@ -866,17 +1044,33 @@ export default function ProfilePage() {
   const [schedule, setSchedule] = useState(() =>
     readStoredValue(SCHEDULE_STORAGE_KEY, []),
   );
-  const [reminders, setReminders] = useState(() =>
-    readStoredValue(REMINDERS_STORAGE_KEY, []),
-  );
+  const [reminders, setReminders] = useState(() => readStoredReminders());
   const [transferAction, setTransferAction] = useState(null);
   const [transferNotice, setTransferNotice] = useState("");
+  const [statusTimestamp, setStatusTimestamp] = useState(() => Date.now());
   const fileInputRef = useRef(null);
   const pendingImportRef = useRef({ scope: "all", includeReminders: true });
+
+  useEffect(() => {
+    if (!profile) return undefined;
+
+    const intervalId = window.setInterval(
+      () => setStatusTimestamp(Date.now()),
+      30000,
+    );
+    return () => window.clearInterval(intervalId);
+  }, [profile]);
+
+  const scheduleSummary = getScheduleSummary(
+    schedule,
+    new Date(statusTimestamp),
+  );
+  const deadlineSummary = getDeadlineSummary(reminders, statusTimestamp);
 
   const saveProfile = (nextProfile) => {
     localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
     setProfile(nextProfile);
+    setStatusTimestamp(Date.now());
     setIsEditing(false);
   };
 
@@ -892,15 +1086,26 @@ export default function ProfilePage() {
 
   const exportData = ({ scope, includeReminders }) => {
     const payload = {
-      format: "tsitools-profile",
-      version: 1,
+      format: PROFILE_EXPORT_FORMAT,
+      version: PROFILE_EXPORT_VERSION,
       exportedAt: new Date().toISOString(),
       scope,
       schedule,
     };
 
     if (scope === "all") payload.profile = profile;
-    if (includeReminders) payload.reminders = reminders;
+    if (includeReminders) {
+      payload.deadlines = reminders.map(
+        ({ id, title, description, date, createdAt, completed }) => ({
+          id,
+          title,
+          description: typeof description === "string" ? description : "",
+          date,
+          createdAt,
+          completed: Boolean(completed),
+        }),
+      );
+    }
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -929,39 +1134,57 @@ export default function ProfilePage() {
 
     try {
       const data = JSON.parse(await file.text());
+      if (
+        data.format !== PROFILE_EXPORT_FORMAT ||
+        data.version !== PROFILE_EXPORT_VERSION
+      ) {
+        throw new Error("Файл имеет неподдерживаемый формат экспорта.");
+      }
+
       const { scope, includeReminders } = pendingImportRef.current;
       const importedSchedule = normalizeImportedSchedule(data.schedule);
       const importedProfile =
         scope === "all" ? normalizeImportedProfile(data.profile) : null;
-      const hasReminders = Object.prototype.hasOwnProperty.call(data, "reminders");
-      const importedReminders =
-        includeReminders && hasReminders
-          ? normalizeImportedReminders(data.reminders)
+      const hasDeadlines = Object.prototype.hasOwnProperty.call(
+        data,
+        "deadlines",
+      );
+      const importedDeadlines =
+        includeReminders && hasDeadlines
+          ? normalizeImportedDeadlines(data.deadlines)
           : null;
 
-      if (!importedSchedule) throw new Error("В файле нет корректного расписания.");
+      if (!importedSchedule)
+        throw new Error("В файле нет корректного расписания.");
       if (scope === "all" && !importedProfile) {
         throw new Error("В файле нет корректных настроек профиля.");
       }
-      if (includeReminders && hasReminders && !importedReminders) {
-        throw new Error("Не удалось прочитать напоминания.");
+      if (includeReminders && hasDeadlines && !importedDeadlines) {
+        throw new Error("Не удалось прочитать дедлайны.");
       }
 
       if (importedProfile) {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(importedProfile));
+        localStorage.setItem(
+          PROFILE_STORAGE_KEY,
+          JSON.stringify(importedProfile),
+        );
         setProfile(importedProfile);
       }
       updateSchedule(importedSchedule);
-      if (importedReminders) updateReminders(importedReminders);
+      if (importedDeadlines) updateReminders(importedDeadlines);
 
       setIsEditing(false);
       setTransferNotice(
-        includeReminders && !hasReminders
-          ? "Данные импортированы. В файле не было напоминаний."
+        includeReminders && !hasDeadlines
+          ? "Данные импортированы. В файле не было дедлайнов."
           : "Данные успешно импортированы.",
       );
     } catch (error) {
-      setTransferNotice(error instanceof Error ? error.message : "Не удалось импортировать файл.");
+      setTransferNotice(
+        error instanceof Error
+          ? error.message
+          : "Не удалось импортировать файл.",
+      );
     }
   };
 
@@ -991,37 +1214,49 @@ export default function ProfilePage() {
         ) : (
           <>
             <header className="profile-welcome">
-              <div>
-                <p className="profile-eyebrow profile-course-summary">
-                  {courseLabels[profile.course]} из группы {profile.group}
-                </p>
-                <h1>{getGreeting(profile.name)}</h1>
+              <div className="profile-welcome-main">
+                <div>
+                  <p className="profile-eyebrow profile-course-summary">
+                    {courseLabels[profile.course]} группа {profile.group}
+                  </p>
+                  <h1>{getGreeting(profile.name)}</h1>
+                </div>
+                <div className="profile-header-actions">
+                  <button
+                    type="button"
+                    className="profile-settings-button"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    <i className="bi bi-gear-fill" aria-hidden="true"></i>
+                    <span>Настройки</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-action-button"
+                    onClick={() => setTransferAction("export")}
+                  >
+                    <i className="bi bi-download" aria-hidden="true"></i>
+                    <span className="profile-action-label-full">
+                      Экспорт данных
+                    </span>
+                    <span className="profile-action-label-short">Экспорт</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-action-button"
+                    onClick={() => setTransferAction("import")}
+                  >
+                    <i className="bi bi-upload" aria-hidden="true"></i>
+                    <span className="profile-action-label-full">
+                      Импорт данных
+                    </span>
+                    <span className="profile-action-label-short">Импорт</span>
+                  </button>
+                </div>
               </div>
-              <div className="profile-header-actions">
-                <button
-                  type="button"
-                  className="profile-settings-button"
-                  onClick={() => setIsEditing(true)}
-                >
-                  <i className="bi bi-gear-fill" aria-hidden="true"></i>
-                  <span>Настройки</span>
-                </button>
-                <button
-                  type="button"
-                  className="profile-action-button"
-                  onClick={() => setTransferAction("export")}
-                >
-                  <i className="bi bi-download" aria-hidden="true"></i>
-                  <span>Экспорт данных</span>
-                </button>
-                <button
-                  type="button"
-                  className="profile-action-button"
-                  onClick={() => setTransferAction("import")}
-                >
-                  <i className="bi bi-upload" aria-hidden="true"></i>
-                  <span>Импорт данных</span>
-                </button>
+              <div className="profile-welcome-status" aria-live="polite">
+                <p>{scheduleSummary}</p>
+                <p>{deadlineSummary}</p>
               </div>
             </header>
 

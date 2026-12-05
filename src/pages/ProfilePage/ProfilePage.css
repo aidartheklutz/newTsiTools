@@ -12,12 +12,16 @@
 }
 
 .profile-welcome {
+  display: block;
+  margin-bottom: 22px;
+  padding: clamp(24px, 5vw, 42px);
+}
+
+.profile-welcome-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 22px;
-  padding: clamp(24px, 5vw, 42px);
 }
 
 .profile-welcome h1,
@@ -71,6 +75,25 @@
 
 .profile-header-actions button {
   width: 100%;
+}
+
+.profile-action-label-short {
+  display: none;
+}
+
+.profile-welcome-status {
+  display: grid;
+  gap: 7px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-welcome-status p {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .profile-action-button {
@@ -127,7 +150,8 @@
 .profile-settings-form input,
 .profile-settings-form select,
 .profile-tool-form input,
-.profile-tool-form select {
+.profile-tool-form select,
+.profile-tool-form textarea {
   width: 100%;
   min-height: 48px;
   font: inherit;
@@ -307,6 +331,15 @@
   grid-template-columns: 1fr;
 }
 
+.reminder-description-field {
+  width: 100%;
+}
+
+.reminder-description-field textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
 .reminder-date-control {
   position: relative;
   display: block;
@@ -430,6 +463,15 @@
 .reminder-item time {
   color: var(--text-muted);
   font-size: 0.84rem;
+}
+
+.reminder-item-description {
+  margin: 5px 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .schedule-item.current {
@@ -622,19 +664,34 @@
     width: calc(100% - 28px);
   }
 
-  .profile-welcome {
+  .profile-welcome-main {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .profile-settings-button {
-    width: 100%;
-    justify-content: center;
-  }
-
   .profile-header-actions {
+    display: grid;
     width: 100%;
     flex-basis: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .profile-header-actions button {
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 6px;
+    font-size: 0.75rem;
+  }
+
+  .profile-action-label-full {
+    display: none;
+  }
+
+  .profile-action-label-short {
+    display: inline;
   }
 
   .profile-settings-form,

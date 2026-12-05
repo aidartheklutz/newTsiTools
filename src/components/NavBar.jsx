@@ -92,19 +92,33 @@ export default function NavBar() {
                   <i className="bi bi-info-circle-fill" aria-hidden="true"></i>
                   <span>О проекте</span>
                 </NavLink>
+                <NavLink to="/profile" onClick={closeMenu}>
+                  <i className="bi bi-person-fill" aria-hidden="true"></i>
+                  <span>Мой профиль</span>
+                </NavLink>
               </div>
             </div>
           )}
         </div>
 
-        <NavLink
-          to="/"
-          className="nav-mobile-home"
-          aria-label="Главная"
-          onClick={closeMenu}
-        >
-          <i className="bi bi-house-fill" aria-hidden="true"></i>
-        </NavLink>
+        <div className="nav-mobile-actions">
+          <NavLink
+            to="/profile"
+            className="nav-mobile-button nav-mobile-profile"
+            aria-label="Мой профиль"
+            onClick={closeMenu}
+          >
+            <i className="bi bi-person-fill" aria-hidden="true"></i>
+          </NavLink>
+          <NavLink
+            to="/"
+            className="nav-mobile-button nav-mobile-home"
+            aria-label="Главная"
+            onClick={closeMenu}
+          >
+            <i className="bi bi-house-fill" aria-hidden="true"></i>
+          </NavLink>
+        </div>
       </div>
     </div>
   );

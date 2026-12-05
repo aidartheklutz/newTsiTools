@@ -45,7 +45,7 @@ export function HomePage() {
                 </div>
                 <div>
                   <p className="page-grid-tile-title">Мой профиль (BETA)</p>
-                  <p>Ваше расписание и напоминания в одном месте</p>
+                  <p>Ваше расписание и дедлайны в одном месте</p>
                 </div>
                 <i
                   className="bi bi-chevron-right profile-grid-card-chevron"
