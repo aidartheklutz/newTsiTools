@@ -4,7 +4,10 @@ import AiLoading from "../../components/AiLoading";
 import AiLimitModal from "../../components/AiLimitModal";
 import { getAiLimitStatus } from "../../components/aiRateLimit";
 import { createQueryEmail } from "../../components/ai";
+import { readStoredProfileName } from "../ProfilePage/profileData";
 import "./EmailGen.css";
+
+const missingNamePrompt = "NOT SET (Используй [ФИО])";
 
 const placeholderTexts = [
   "Я хочу объяснить...",
@@ -54,8 +57,8 @@ const names = [
 
 const namePlaceholder = names[Math.floor(Math.random() * names.length)];
 
-function NameInput({ setName }) {
-  function setInput() {
+function NameInput({ name, setName }) {
+  function setInput(event) {
     setName(event.target.value);
   }
 
@@ -63,6 +66,7 @@ function NameInput({ setName }) {
     <input
       placeholder={namePlaceholder}
       className="name-input"
+      value={name}
       onChange={setInput}
     />
   );
@@ -79,7 +83,7 @@ function QueryInput({
   setBlockRequest,
   onLimitReached,
 }) {
-  function setInput() {
+  function setInput(event) {
     setPrompt(event.target.value);
   }
 
@@ -95,7 +99,7 @@ function QueryInput({
     setBlockRequest(true);
     createQueryEmail(
       setAiResponse,
-      name,
+      name.trim() || missingNamePrompt,
       prompt,
       setBlockRequest,
       language,
@@ -211,7 +215,7 @@ function Sheet({ aiResponse }) {
 }
 
 export function EmailGen() {
-  const [name, setName] = useState("NOT SET (Используй [ФИО]");
+  const [name, setName] = useState(() => readStoredProfileName());
   const [prompt, setPrompt] = useState("");
   const [language, setLanguage] = useState("русский");
   const [aiResponse, setAiResponse] = useState(null);
@@ -231,7 +235,7 @@ export function EmailGen() {
             <h2>Ваше полное имя</h2>
 
             <div>
-              <NameInput setName={setName} />
+              <NameInput name={name} setName={setName} />
             </div>
             <br />
             <div>

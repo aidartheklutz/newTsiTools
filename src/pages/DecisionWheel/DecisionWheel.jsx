@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import NavBar from "../../components/NavBar";
 import tadaSound from "../../assets/tada.m4a";
+import wheelSpinSound from "../../assets/wheel_spin.wav";
 import { shuffleNames, studentNames } from "../../assets/studentNames";
 import "./DecisionWheel.css";
 
@@ -126,6 +127,10 @@ export function DecisionWheel() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState("");
   const spinTimerRef = useRef(null);
+  const spinSoundFrameRef = useRef(null);
+  const spinSoundContextRef = useRef(null);
+  const spinSoundBufferRef = useRef(null);
+  const wheelRef = useRef(null);
   const winnerSoundRef = useRef(null);
   const names = useMemo(() => parseNames(namesText), [namesText]);
 
@@ -137,15 +142,91 @@ export function DecisionWheel() {
     localStorage.setItem(COLOR_MODE_STORAGE_KEY, String(colorMode));
   }, [colorMode]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+    if (!AudioContext) return undefined;
+
+    const audioContext = new AudioContext();
+    let isCancelled = false;
+    spinSoundContextRef.current = audioContext;
+
+    fetch(wheelSpinSound)
+      .then((response) => response.arrayBuffer())
+      .then((audioData) => audioContext.decodeAudioData(audioData))
+      .then((audioBuffer) => {
+        if (!isCancelled) spinSoundBufferRef.current = audioBuffer;
+      })
+      .catch(() => {});
+
+    return () => {
+      isCancelled = true;
       window.clearTimeout(spinTimerRef.current);
-    },
-    [],
-  );
+      window.cancelAnimationFrame(spinSoundFrameRef.current);
+      spinSoundContextRef.current = null;
+      spinSoundBufferRef.current = null;
+      audioContext.close().catch(() => {});
+    };
+  }, []);
+
+  function playSpinSound(playbackRate) {
+    const audioContext = spinSoundContextRef.current;
+    const audioBuffer = spinSoundBufferRef.current;
+    if (!audioContext || !audioBuffer) return;
+
+    const source = audioContext.createBufferSource();
+    const gain = audioContext.createGain();
+    source.buffer = audioBuffer;
+    source.playbackRate.value = playbackRate;
+    gain.gain.value = 0.72;
+    source.connect(gain).connect(audioContext.destination);
+    source.start();
+  }
+
+  function trackSectionChanges(sliceAngle) {
+    const wheel = wheelRef.current;
+    if (!wheel) return;
+
+    let previousAngle;
+    let previousTime;
+    let travelled = 0;
+    const normalizedRotation = ((rotation % sliceAngle) + sliceAngle) % sliceAngle;
+    let nextBoundary = sliceAngle - normalizedRotation;
+
+    if (nextBoundary < 0.01) nextBoundary = sliceAngle;
+
+    const trackFrame = (time) => {
+      const transform = window.getComputedStyle(wheel).transform;
+      const matrix = new DOMMatrixReadOnly(transform);
+      const currentAngle = (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
+
+      if (previousAngle !== undefined) {
+        const angleDelta = ((currentAngle - previousAngle + 540) % 360) - 180;
+        const elapsed = Math.max(time - previousTime, 1);
+        const angularSpeed = Math.max(angleDelta, 0) / (elapsed / 1000);
+        travelled += Math.max(angleDelta, 0);
+
+        while (travelled >= nextBoundary) {
+          const speedRatio = Math.min(angularSpeed / 900, 1);
+          playSpinSound(0.72 + speedRatio * 1.08);
+          nextBoundary += sliceAngle;
+        }
+      }
+
+      previousAngle = currentAngle;
+      previousTime = time;
+      spinSoundFrameRef.current = window.requestAnimationFrame(trackFrame);
+    };
+
+    spinSoundFrameRef.current = window.requestAnimationFrame(trackFrame);
+  }
 
   function spinWheel() {
     if (isSpinning || names.length === 0) return;
+
+    const spinSoundContext = spinSoundContextRef.current;
+    if (spinSoundContext?.state === "suspended") {
+      spinSoundContext.resume().catch(() => {});
+    }
 
     const winnerSound = winnerSoundRef.current;
     if (winnerSound) {
@@ -174,7 +255,10 @@ export function DecisionWheel() {
     setWinner("");
     setIsSpinning(true);
     setRotation((current) => current + distance);
+    window.cancelAnimationFrame(spinSoundFrameRef.current);
+    trackSectionChanges(sliceAngle);
     spinTimerRef.current = window.setTimeout(() => {
+      window.cancelAnimationFrame(spinSoundFrameRef.current);
       setIsSpinning(false);
       setWinner(names[winnerIndex]);
       if (winnerSound) {
@@ -248,6 +332,7 @@ export function DecisionWheel() {
           >
             {names.length > 0 ? (
               <svg
+                ref={wheelRef}
                 className="decision-wheel"
                 viewBox="0 0 400 400"
                 role="img"

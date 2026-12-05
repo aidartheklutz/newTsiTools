@@ -93,13 +93,22 @@
   position: relative;
   width: min(100%, 560px);
   aspect-ratio: 1;
+  overflow: hidden;
+  overflow: clip;
+  border-radius: 50%;
   place-items: center;
 }
 
+.wheel-frame:not(.wheel-frame-empty) {
+  box-shadow: 0 14px 20px rgba(0, 0, 0, 0.28);
+}
+
 .decision-wheel {
+  display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.28));
+  backface-visibility: hidden;
+  transform-origin: center;
   transition: transform 4.2s cubic-bezier(0.12, 0.68, 0.08, 1);
 }
 

@@ -20,3 +20,8 @@ export function readStoredValue(key, fallback) {
     return fallback;
   }
 }
+
+export function readStoredProfileName() {
+  const profile = readStoredValue(PROFILE_STORAGE_KEY, null);
+  return typeof profile?.name === "string" ? profile.name.trim() : "";
+}
