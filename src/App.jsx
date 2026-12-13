@@ -21,6 +21,7 @@ import { DecisionWheel } from "./pages/DecisionWheel/DecisionWheel";
 import { ScrollToTop } from "./components/ScrollToTop";
 import TableGenerator from "./pages/TableGenerator/TableGenerator";
 import ProfilePage from "./pages/ProfilePage/ProfilePage";
+import PdfConverter from "./pages/PdfConverter/PdfConverter";
 
 // <Route path='' element={<HomePage />} />
 
@@ -44,6 +45,7 @@ function App() {
         <Route path="countdown" element={<EndTimer />} />
         <Route path="wheel" element={<DecisionWheel />} />
         <Route path="tablegen" element={<TableGenerator />} />
+        <Route path="pdf-converter" element={<PdfConverter />} />
         <Route path="affirmations" element={<AffirmationsPage />} />
         <Route path="qrgen" element={<QrGen />} />
         <Route path="about" element={<AboutPage />} />

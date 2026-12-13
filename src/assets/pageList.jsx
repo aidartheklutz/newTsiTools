@@ -42,6 +42,14 @@ export const mainPages = [
   },
   {
     id: crypto.randomUUID(),
+    title: "Конвертер в PDF",
+    icon: <i className="bi bi-file-earmark-pdf-fill"></i>,
+    description: "Конвертируйте изображения, DOCX, PPTX и текст в PDF",
+    file: "PdfConverter",
+    path: "pdf-converter",
+  },
+  {
+    id: crypto.randomUUID(),
     title: "Время до конца пары",
     icon: <i className="bi bi-alarm-fill"></i>,
     description: "Это задумано для показа на экране во время экзамена",
@@ -73,14 +81,7 @@ export const mainPages = [
     file: "WordCounter",
     path: "wordcounter",
   },
-  {
-    id: crypto.randomUUID(),
-    title: "Генератор объяснительных",
-    icon: <i className="bi bi-file-earmark-font-fill"></i>,
-    description: "ИИ для создания формального текста из простого объяснения",
-    file: "ExcuseGen",
-    path: "excusegen",
-  },
+
   {
     id: crypto.randomUUID(),
     title: "Генератор писем",
@@ -99,3 +100,14 @@ export const mainPages = [
     path: "affirmations",
   },
 ];
+
+/*
+  {
+    id: crypto.randomUUID(),
+    title: "Генератор объяснительных",
+    icon: <i className="bi bi-file-earmark-font-fill"></i>,
+    description: "ИИ для создания формального текста из простого объяснения",
+    file: "ExcuseGen",
+    path: "excusegen",
+  },
+*/

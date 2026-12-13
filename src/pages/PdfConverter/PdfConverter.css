@@ -1,0 +1,247 @@
+.pdf-converter-page {
+  width: min(calc(100% - 40px), 1080px);
+  min-height: 100svh;
+}
+
+.pdf-converter-hero { margin: 8px 0 24px; }
+.pdf-converter-hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.08;
+}
+
+.pdf-converter-card {
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--accent);
+  box-shadow: var(--shadow-lg);
+}
+
+.pdf-converter-card > h2,
+.pdf-image-settings > h2 {
+  margin: 0 0 16px;
+  font-size: 1.08rem;
+}
+
+.pdf-format-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+body .pdf-format-option,
+body .pdf-layout-option {
+  position: relative;
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  border-color: var(--border);
+  background: rgba(7, 5, 35, 0.48);
+  box-shadow: none;
+  color: var(--white);
+  text-align: left;
+}
+
+body .pdf-format-option:hover:not(:disabled),
+body .pdf-layout-option:hover:not(:disabled) {
+  border-color: var(--link);
+  background: rgba(161, 149, 243, 0.12);
+  box-shadow: none;
+  color: var(--white);
+  transform: none;
+}
+
+body .pdf-format-option.active,
+body .pdf-layout-option.active {
+  border-color: var(--link);
+  background: rgba(161, 149, 243, 0.18);
+}
+
+.pdf-format-option > i:first-child { color: var(--link); font-size: 1.45rem; }
+.pdf-format-option strong { min-width: 0; font-size: 0.92rem; overflow-wrap: anywhere; }
+.pdf-dropzone {
+  position: relative;
+  display: flex;
+  min-height: 230px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: rgba(7, 5, 35, 0.35);
+  text-align: center;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.pdf-dropzone.dragging,
+.pdf-dropzone.has-file { border-color: var(--link); background: rgba(161, 149, 243, 0.09); }
+.pdf-dropzone input,
+.pdf-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.pdf-dropzone-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 17px;
+  background: var(--surface-soft);
+  color: var(--link);
+  font-size: 1.9rem;
+}
+
+.pdf-dropzone > strong { max-width: 100%; font-size: 1.04rem; overflow-wrap: anywhere; }
+body .pdf-browse-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  font-size: 0.9rem;
+}
+
+.pdf-image-list {
+  display: grid;
+  max-height: 260px;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pdf-image-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 5px 7px 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(7, 5, 35, 0.35);
+}
+
+.pdf-image-list li > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--link);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.pdf-image-list li > strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body .pdf-image-list button {
+  display: grid;
+  width: 34px;
+  min-height: 34px;
+  place-items: center;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+
+body .pdf-image-list button:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--danger-text);
+  transform: none;
+}
+
+.pdf-image-settings { margin-top: 26px; }
+.pdf-layout-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+body .pdf-layout-option { justify-content: center; text-align: center; }
+.pdf-layout-option i { color: var(--link); font-size: 1.25rem; }
+.pdf-layout-option span { font-size: 0.88rem; font-weight: 750; }
+
+.pdf-text-workspace textarea {
+  width: 100%;
+  min-height: 350px;
+  resize: vertical;
+  font-family: "Overpass", sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.pdf-text-controls {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.pdf-text-controls label {
+  display: grid;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pdf-text-controls select { min-width: 130px; }
+.pdf-font-size-control { min-width: 190px; }
+.pdf-font-size-control input { accent-color: var(--link); }
+
+.pdf-converter-actions {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  margin-top: 26px;
+}
+
+body .pdf-convert-button {
+  display: inline-flex;
+  min-width: min(100%, 300px);
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1rem;
+}
+
+.pdf-converter-actions p { margin: 12px 0 0; font-size: 0.9rem; text-align: center; }
+.pdf-converter-actions .success { color: #8ee8c4; }
+.pdf-converter-actions .error { color: var(--danger-text); }
+.pdf-spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pdf-spin 700ms linear infinite; }
+@keyframes pdf-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 760px) {
+  .pdf-format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pdf-text-controls { align-items: stretch; flex-direction: column; }
+  .pdf-text-controls > * { width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .pdf-converter-page { width: calc(100% - 28px); }
+  .pdf-converter-hero { margin-top: 2px; margin-bottom: 18px; }
+  .pdf-converter-card { padding: 18px; border-radius: var(--radius-lg); }
+  .pdf-format-grid { gap: 8px; }
+  body .pdf-format-option { min-height: 58px; padding: 10px; }
+  .pdf-dropzone { min-height: 210px; padding: 20px 14px; }
+  .pdf-layout-grid { grid-template-columns: 1fr; }
+  body .pdf-layout-option { min-height: 50px; }
+  .pdf-text-workspace textarea { min-height: 300px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-dropzone { transition: none; }
+  .pdf-spinner { animation-duration: 1.5s; }
+}
