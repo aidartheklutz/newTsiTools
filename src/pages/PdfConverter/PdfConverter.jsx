@@ -141,17 +141,26 @@ async function createImagesPdf(files, layout) {
   const a4Landscape = [841.89, 595.28];
 
   for (const file of files) {
-    const extension = file.name.split(".").pop()?.toLowerCase();
-    const isJpeg =
-      file.type === "image/jpeg" || ["jpg", "jpeg"].includes(extension);
-    const isPng = file.type === "image/png" || extension === "png";
-    const bytes =
-      isJpeg || isPng
-        ? new Uint8Array(await file.arrayBuffer())
-        : await convertToPngBytes(file);
-    const image = isJpeg
-      ? await pdf.embedJpg(bytes)
-      : await pdf.embedPng(bytes);
+    const sourceBytes = new Uint8Array(await file.arrayBuffer());
+    const isJpeg = sourceBytes[0] === 0xff && sourceBytes[1] === 0xd8;
+    const isPng =
+      sourceBytes[0] === 0x89 &&
+      sourceBytes[1] === 0x50 &&
+      sourceBytes[2] === 0x4e &&
+      sourceBytes[3] === 0x47;
+    let image;
+
+    if (isJpeg) {
+      try {
+        image = await pdf.embedJpg(sourceBytes);
+      } catch {
+        image = await pdf.embedPng(await convertToPngBytes(file));
+      }
+    } else if (isPng) {
+      image = await pdf.embedPng(sourceBytes);
+    } else {
+      image = await pdf.embedPng(await convertToPngBytes(file));
+    }
     let pageWidth;
     let pageHeight;
     let drawWidth;
