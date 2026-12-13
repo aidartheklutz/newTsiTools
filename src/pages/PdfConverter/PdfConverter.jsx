@@ -5,16 +5,38 @@ import "./PdfConverter.css";
 
 const MAX_IMAGES = 20;
 const FORMATS = [
-  { id: "images", label: "Изображения", icon: "bi-file-earmark-image", accept: "image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" },
-  { id: "docx", label: "DOCX", icon: "bi-file-earmark-word", accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
-  { id: "pptx", label: "PPTX", icon: "bi-file-earmark-slides", accept: ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" },
-  { id: "txt", label: "Plain Text", icon: "bi-file-earmark-text", accept: ".txt,text/plain" },
+  {
+    id: "images",
+    label: "Изображения",
+    icon: "bi-file-earmark-image",
+    accept: "image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif",
+  },
+  {
+    id: "docx",
+    label: "DOCX",
+    icon: "bi-file-earmark-word",
+    accept:
+      ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  },
+  {
+    id: "pptx",
+    label: "PPTX",
+    icon: "bi-file-earmark-slides",
+    accept:
+      ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  },
+  {
+    id: "txt",
+    label: "Plain Text",
+    icon: "bi-file-earmark-text",
+    accept: ".txt,text/plain",
+  },
 ];
 
 const IMAGE_LAYOUTS = [
   { id: "original", label: "Размер изображения", icon: "bi-aspect-ratio" },
-  { id: "portrait", label: "Портрет", icon: "bi-file-earmark" },
-  { id: "landscape", label: "Альбом", icon: "bi-file-earmark-landscape" },
+  { id: "portrait", label: "Портрет", icon: "bi-arrows-vertical" },
+  { id: "landscape", label: "Альбом", icon: "bi-arrows" },
 ];
 
 const DOCUMENT_MIME = {
@@ -41,7 +63,11 @@ async function extractDocx(file) {
   const zip = await JSZip.loadAsync(file);
   const documentFile = zip.file("word/document.xml");
   if (!documentFile) throw new Error("Не удалось прочитать документ DOCX.");
-  const paragraphs = textFromXml(await documentFile.async("string"), "w:p", "w:t");
+  const paragraphs = textFromXml(
+    await documentFile.async("string"),
+    "w:p",
+    "w:t",
+  );
   return paragraphs.length ? paragraphs : ["Документ не содержит текста."];
 }
 
@@ -98,7 +124,9 @@ async function convertToPngBytes(file) {
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     canvas.getContext("2d").drawImage(image, 0, 0);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
     if (!blob) throw new Error("Не удалось подготовить изображение.");
     return new Uint8Array(await blob.arrayBuffer());
   } finally {
@@ -114,13 +142,16 @@ async function createImagesPdf(files, layout) {
 
   for (const file of files) {
     const extension = file.name.split(".").pop()?.toLowerCase();
-    const isJpeg = file.type === "image/jpeg" || ["jpg", "jpeg"].includes(extension);
+    const isJpeg =
+      file.type === "image/jpeg" || ["jpg", "jpeg"].includes(extension);
     const isPng = file.type === "image/png" || extension === "png";
     const bytes =
       isJpeg || isPng
         ? new Uint8Array(await file.arrayBuffer())
         : await convertToPngBytes(file);
-    const image = isJpeg ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
+    const image = isJpeg
+      ? await pdf.embedJpg(bytes)
+      : await pdf.embedPng(bytes);
     let pageWidth;
     let pageHeight;
     let drawWidth;
@@ -129,7 +160,10 @@ async function createImagesPdf(files, layout) {
     let y;
 
     if (layout === "original") {
-      const pointScale = Math.min(0.75, 14400 / Math.max(image.width, image.height));
+      const pointScale = Math.min(
+        0.75,
+        14400 / Math.max(image.width, image.height),
+      );
       pageWidth = Math.max(1, image.width * pointScale);
       pageHeight = Math.max(1, image.height * pointScale);
       drawWidth = pageWidth;
@@ -137,7 +171,8 @@ async function createImagesPdf(files, layout) {
       x = 0;
       y = 0;
     } else {
-      [pageWidth, pageHeight] = layout === "landscape" ? a4Landscape : a4Portrait;
+      [pageWidth, pageHeight] =
+        layout === "landscape" ? a4Landscape : a4Portrait;
       const margin = 28;
       const scale = Math.min(
         (pageWidth - margin * 2) / image.width,
@@ -167,8 +202,12 @@ export default function PdfConverter() {
   const [isConverting, setIsConverting] = useState(false);
   const [message, setMessage] = useState("");
   const inputRef = useRef(null);
-  const activeFormat = useMemo(() => FORMATS.find((item) => item.id === format), [format]);
-  const canConvert = format === "txt" ? Boolean(plainText.trim()) : files.length > 0;
+  const activeFormat = useMemo(
+    () => FORMATS.find((item) => item.id === format),
+    [format],
+  );
+  const canConvert =
+    format === "txt" ? Boolean(plainText.trim()) : files.length > 0;
 
   useEffect(() => {
     document.title = "Конвертер в PDF — TSITools";
@@ -234,7 +273,10 @@ export default function PdfConverter() {
         const pdfBytes = await createImagesPdf(files, imageLayout);
         const filename =
           files.length === 1 ? `${baseName(files[0].name)}.pdf` : "images.pdf";
-        downloadBlob(new Blob([pdfBytes], { type: "application/pdf" }), filename);
+        downloadBlob(
+          new Blob([pdfBytes], { type: "application/pdf" }),
+          filename,
+        );
       } else {
         const pdfMake = await getPdfMake();
         let definition;
@@ -245,22 +287,39 @@ export default function PdfConverter() {
             pageOrientation: "landscape",
             pageMargins: 50,
             content: slides.flatMap((slide, index) => [
-              { text: slide.title, style: "slideTitle", pageBreak: index ? "before" : undefined },
-              { text: slide.lines.join("\n") || "Слайд не содержит текста.", style: "body" },
+              {
+                text: slide.title,
+                style: "slideTitle",
+                pageBreak: index ? "before" : undefined,
+              },
+              {
+                text: slide.lines.join("\n") || "Слайд не содержит текста.",
+                style: "body",
+              },
             ]),
             styles: {
-              slideTitle: { fontSize: 24, bold: true, color: "#2218a7", margin: [0, 0, 0, 22] },
+              slideTitle: {
+                fontSize: 24,
+                bold: true,
+                color: "#2218a7",
+                margin: [0, 0, 0, 22],
+              },
               body: { fontSize: 16, lineHeight: 1.45 },
             },
             defaultStyle: { font: "Roboto" },
           };
         } else {
           const lines =
-            format === "docx" ? await extractDocx(files[0]) : plainText.split(/\r?\n/);
+            format === "docx"
+              ? await extractDocx(files[0])
+              : plainText.split(/\r?\n/);
           definition = {
             pageSize: format === "txt" ? textPageSize : "A4",
             pageMargins: [54, 58, 54, 58],
-            content: lines.map((line) => ({ text: line || " ", margin: [0, 0, 0, 7] })),
+            content: lines.map((line) => ({
+              text: line || " ",
+              margin: [0, 0, 0, 7],
+            })),
             defaultStyle: {
               font: "Roboto",
               fontSize: format === "txt" ? fontSize : 11,
@@ -290,9 +349,16 @@ export default function PdfConverter() {
         <header className="pdf-converter-hero">
           <h1>Конвертер в PDF</h1>
         </header>
-        <section className="pdf-converter-card" aria-labelledby="format-heading">
+        <section
+          className="pdf-converter-card"
+          aria-labelledby="format-heading"
+        >
           <h2 id="format-heading">Формат файла</h2>
-          <div className="pdf-format-grid" role="radiogroup" aria-label="Формат файла">
+          <div
+            className="pdf-format-grid"
+            role="radiogroup"
+            aria-label="Формат файла"
+          >
             {FORMATS.map((item) => (
               <button
                 type="button"
@@ -324,12 +390,20 @@ export default function PdfConverter() {
                 onChange={(event) => acceptFiles(event.target.files)}
               />
               <div className="pdf-text-controls">
-                <button type="button" className="pdf-browse-button" onClick={() => inputRef.current?.click()}>
-                  <i className="bi bi-upload" aria-hidden="true" /> Загрузить .txt
+                <button
+                  type="button"
+                  className="pdf-browse-button"
+                  onClick={() => inputRef.current?.click()}
+                >
+                  <i className="bi bi-upload" aria-hidden="true" /> Загрузить
+                  .txt
                 </button>
                 <label>
                   <span>Размер страницы</span>
-                  <select value={textPageSize} onChange={(event) => setTextPageSize(event.target.value)}>
+                  <select
+                    value={textPageSize}
+                    onChange={(event) => setTextPageSize(event.target.value)}
+                  >
                     <option value="A4">A4</option>
                     <option value="A5">A5</option>
                     <option value="LETTER">Letter</option>
@@ -337,7 +411,15 @@ export default function PdfConverter() {
                 </label>
                 <label className="pdf-font-size-control">
                   <span>Шрифт: {fontSize} pt</span>
-                  <input type="range" min="8" max="24" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} />
+                  <input
+                    type="range"
+                    min="8"
+                    max="24"
+                    value={fontSize}
+                    onChange={(event) =>
+                      setFontSize(Number(event.target.value))
+                    }
+                  />
                 </label>
               </div>
             </div>
@@ -345,10 +427,14 @@ export default function PdfConverter() {
             <>
               <div
                 className={`pdf-dropzone${isDragging ? " dragging" : ""}${files.length ? " has-file" : ""}`}
-                onDragEnter={(event) => { event.preventDefault(); setIsDragging(true); }}
+                onDragEnter={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
                 onDragOver={(event) => event.preventDefault()}
                 onDragLeave={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setIsDragging(false);
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    setIsDragging(false);
                 }}
                 onDrop={(event) => {
                   event.preventDefault();
@@ -364,7 +450,10 @@ export default function PdfConverter() {
                   onChange={(event) => acceptFiles(event.target.files)}
                 />
                 <div className="pdf-dropzone-icon">
-                  <i className={`bi ${files.length ? "bi-files" : "bi-cloud-arrow-up-fill"}`} aria-hidden="true" />
+                  <i
+                    className={`bi ${files.length ? "bi-files" : "bi-cloud-arrow-up-fill"}`}
+                    aria-hidden="true"
+                  />
                 </div>
                 <strong>
                   {files.length
@@ -375,12 +464,21 @@ export default function PdfConverter() {
                       ? "Перетащите изображения сюда"
                       : "Перетащите файл сюда"}
                 </strong>
-                <button type="button" className="pdf-browse-button" onClick={() => inputRef.current?.click()}>
-                  {format === "images" && files.length ? "Добавить изображения" : "Выбрать файл"}
+                <button
+                  type="button"
+                  className="pdf-browse-button"
+                  onClick={() => inputRef.current?.click()}
+                >
+                  {format === "images" && files.length
+                    ? "Добавить изображения"
+                    : "Выбрать файл"}
                 </button>
               </div>
               {format === "images" && files.length > 0 && (
-                <ol className="pdf-image-list" aria-label="Выбранные изображения">
+                <ol
+                  className="pdf-image-list"
+                  aria-label="Выбранные изображения"
+                >
                   {files.map((file, index) => (
                     <li key={`${file.name}-${file.lastModified}-${index}`}>
                       <span>{index + 1}</span>
@@ -389,7 +487,13 @@ export default function PdfConverter() {
                         type="button"
                         className="pdf-image-remove"
                         aria-label={`Удалить ${file.name}`}
-                        onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                        onClick={() =>
+                          setFiles((current) =>
+                            current.filter(
+                              (_, itemIndex) => itemIndex !== index,
+                            ),
+                          )
+                        }
                       >
                         <i className="bi bi-x-lg" aria-hidden="true" />
                       </button>
@@ -403,7 +507,11 @@ export default function PdfConverter() {
           {format === "images" && (
             <div className="pdf-image-settings">
               <h2>Размер страницы PDF</h2>
-              <div className="pdf-layout-grid" role="radiogroup" aria-label="Размер страницы PDF">
+              <div
+                className="pdf-layout-grid"
+                role="radiogroup"
+                aria-label="Размер страницы PDF"
+              >
                 {IMAGE_LAYOUTS.map((layout) => (
                   <button
                     type="button"
@@ -422,15 +530,34 @@ export default function PdfConverter() {
           )}
 
           <div className="pdf-converter-actions">
-            <button type="button" className="pdf-convert-button" disabled={!canConvert || isConverting} onClick={convert}>
+            <button
+              type="button"
+              className="pdf-convert-button"
+              disabled={!canConvert || isConverting}
+              onClick={convert}
+            >
               {isConverting ? (
-                <><span className="pdf-spinner" aria-hidden="true" />Создаём PDF…</>
+                <>
+                  <span className="pdf-spinner" aria-hidden="true" />
+                  Создаём PDF…
+                </>
               ) : (
-                <><i className="bi bi-file-earmark-arrow-down-fill" aria-hidden="true" />Конвертировать в PDF</>
+                <>
+                  <i
+                    className="bi bi-file-earmark-arrow-down-fill"
+                    aria-hidden="true"
+                  />
+                  Конвертировать в PDF
+                </>
               )}
             </button>
             {message && (
-              <p className={message.startsWith("PDF готов") ? "success" : "error"} role="status">
+              <p
+                className={
+                  message.startsWith("PDF готов") ? "success" : "error"
+                }
+                role="status"
+              >
                 {message}
               </p>
             )}
