@@ -49,3 +49,15 @@ My name is Aidar, and I am the creator of TSITools.
 I am a student at TSI. This project is developed and maintained independently alongside my studies.
 
 You can learn more about me through my [personal website](https://aidartheklutz.github.io) and my [Telegram-channel](https://t.me/theklutzcomm).
+
+## Office to PDF conversion
+
+DOCX and PPTX conversion uses ConvertAPI so the exported PDF preserves the
+original Office layout. Add `VITE_CONVERTAPI_TOKEN` to the project environment
+(and to Vercel project settings). The value is available on the ConvertAPI
+authentication page. This Vite variable is included in the frontend bundle
+and is therefore visible to site visitors. The ConvertAPI key identifier
+(`KID`) is only needed for JWT authentication and is not used by this
+browser-only setup.
+
+The regular `npm run dev` command supports DOCX/PPTX conversion locally.

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import JSZip from "jszip";
 import NavBar from "../../components/NavBar";
 import "./PdfConverter.css";
 
@@ -44,47 +43,6 @@ const DOCUMENT_MIME = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 
-function naturalNumber(path) {
-  return Number(path.match(/(\d+)\.xml$/)?.[1] || 0);
-}
-
-function textFromXml(xml, paragraphTag, textTag) {
-  const documentXml = new DOMParser().parseFromString(xml, "application/xml");
-  return [...documentXml.getElementsByTagName(paragraphTag)]
-    .map((paragraph) =>
-      [...paragraph.getElementsByTagName(textTag)]
-        .map((node) => node.textContent || "")
-        .join(""),
-    )
-    .filter(Boolean);
-}
-
-async function extractDocx(file) {
-  const zip = await JSZip.loadAsync(file);
-  const documentFile = zip.file("word/document.xml");
-  if (!documentFile) throw new Error("Не удалось прочитать документ DOCX.");
-  const paragraphs = textFromXml(
-    await documentFile.async("string"),
-    "w:p",
-    "w:t",
-  );
-  return paragraphs.length ? paragraphs : ["Документ не содержит текста."];
-}
-
-async function extractPptx(file) {
-  const zip = await JSZip.loadAsync(file);
-  const slides = Object.values(zip.files)
-    .filter((entry) => /^ppt\/slides\/slide\d+\.xml$/.test(entry.name))
-    .sort((a, b) => naturalNumber(a.name) - naturalNumber(b.name));
-  if (!slides.length) throw new Error("Не удалось прочитать презентацию PPTX.");
-  return Promise.all(
-    slides.map(async (slide, index) => ({
-      title: `Слайд ${index + 1}`,
-      lines: textFromXml(await slide.async("string"), "a:p", "a:t"),
-    })),
-  );
-}
-
 async function getPdfMake() {
   const [{ default: pdfMake }, { default: fontVfs }] = await Promise.all([
     import("pdfmake/build/pdfmake"),
@@ -105,6 +63,63 @@ function downloadBlob(blob, filename) {
 
 function baseName(filename) {
   return filename.replace(/\.[^.]+$/, "");
+}
+
+function decodeBase64File(base64) {
+  const binary = window.atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+async function convertOfficeToPdf(file, format) {
+  const token = import.meta.env.VITE_CONVERTAPI_TOKEN?.trim();
+  if (!token) {
+    throw new Error("Добавьте VITE_CONVERTAPI_TOKEN в файл .env.");
+  }
+
+  const formData = new FormData();
+  formData.append("File", file, file.name);
+  formData.append("StoreFile", "false");
+
+  const response = await fetch(
+    `https://v2.convertapi.com/convert/${format}/to/pdf`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/octet-stream",
+      },
+      body: formData,
+    },
+  );
+
+  if (!response.ok) {
+    const errorPayload = await response.json().catch(() => ({}));
+    throw new Error(
+      errorPayload.Message || "Не удалось экспортировать Office-файл в PDF.",
+    );
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const result = await response.json();
+    const convertedFile = result.Files?.[0];
+    if (convertedFile?.FileData) {
+      return new Blob([decodeBase64File(convertedFile.FileData)], {
+        type: "application/pdf",
+      });
+    }
+    if (convertedFile?.Url) {
+      const downloadResponse = await fetch(convertedFile.Url);
+      if (downloadResponse.ok) return downloadResponse.blob();
+    }
+    throw new Error("Сервис не вернул готовый PDF.");
+  }
+
+  return response.blob();
 }
 
 function loadImage(source) {
@@ -286,60 +301,26 @@ export default function PdfConverter() {
           new Blob([pdfBytes], { type: "application/pdf" }),
           filename,
         );
+      } else if (format === "docx" || format === "pptx") {
+        const officePdf = await convertOfficeToPdf(files[0], format);
+        downloadBlob(officePdf, `${baseName(files[0].name)}.pdf`);
       } else {
         const pdfMake = await getPdfMake();
-        let definition;
-        if (format === "pptx") {
-          const slides = await extractPptx(files[0]);
-          definition = {
-            pageSize: "A4",
-            pageOrientation: "landscape",
-            pageMargins: 50,
-            content: slides.flatMap((slide, index) => [
-              {
-                text: slide.title,
-                style: "slideTitle",
-                pageBreak: index ? "before" : undefined,
-              },
-              {
-                text: slide.lines.join("\n") || "Слайд не содержит текста.",
-                style: "body",
-              },
-            ]),
-            styles: {
-              slideTitle: {
-                fontSize: 24,
-                bold: true,
-                color: "#2218a7",
-                margin: [0, 0, 0, 22],
-              },
-              body: { fontSize: 16, lineHeight: 1.45 },
-            },
-            defaultStyle: { font: "Roboto" },
-          };
-        } else {
-          const lines =
-            format === "docx"
-              ? await extractDocx(files[0])
-              : plainText.split(/\r?\n/);
-          definition = {
-            pageSize: format === "txt" ? textPageSize : "A4",
-            pageMargins: [54, 58, 54, 58],
-            content: lines.map((line) => ({
-              text: line || " ",
-              margin: [0, 0, 0, 7],
-            })),
-            defaultStyle: {
-              font: "Roboto",
-              fontSize: format === "txt" ? fontSize : 11,
-              lineHeight: 1.35,
-            },
-          };
-        }
-        const filename =
-          format === "txt"
-            ? `${files[0] ? baseName(files[0].name) : "text"}.pdf`
-            : `${baseName(files[0].name)}.pdf`;
+        const lines = plainText.split(/\r?\n/);
+        const definition = {
+          pageSize: textPageSize,
+          pageMargins: [54, 58, 54, 58],
+          content: lines.map((line) => ({
+            text: line || " ",
+            margin: [0, 0, 0, 7],
+          })),
+          defaultStyle: {
+            font: "Roboto",
+            fontSize,
+            lineHeight: 1.35,
+          },
+        };
+        const filename = `${files[0] ? baseName(files[0].name) : "text"}.pdf`;
         pdfMake.createPdf(definition).download(filename);
       }
       setMessage("PDF готов и сохранён в загрузки.");
