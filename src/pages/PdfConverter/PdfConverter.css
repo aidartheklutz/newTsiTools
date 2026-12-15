@@ -175,17 +175,31 @@ body .pdf-image-list .pdf-image-remove:hover:not(:disabled) {
 }
 
 body .pdf-image-list .pdf-image-grip {
-  color: var(--link);
+  display: flex;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
   cursor: grab;
   font-size: 1.05rem;
+  line-height: 1;
 }
 
 body .pdf-image-list .pdf-image-grip:hover:not(:disabled),
 body .pdf-image-list .pdf-image-grip:focus-visible {
   border-color: transparent;
   background: transparent;
-  color: var(--text);
+  color: var(--link);
   transform: none;
+}
+
+body .pdf-image-list .pdf-image-grip .bi,
+body .pdf-image-list .pdf-image-grip .bi::before {
+  display: block;
+  line-height: 1;
+  vertical-align: 0;
 }
 
 body .pdf-image-list .pdf-image-grip:active { cursor: grabbing; }
