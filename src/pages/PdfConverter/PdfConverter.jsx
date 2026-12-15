@@ -226,9 +226,13 @@ export default function PdfConverter() {
   const [textPageSize, setTextPageSize] = useState("A4");
   const [fontSize, setFontSize] = useState(11);
   const [isDragging, setIsDragging] = useState(false);
+  const [draggedImageIndex, setDraggedImageIndex] = useState(null);
+  const [dragOverImageIndex, setDragOverImageIndex] = useState(null);
   const [isConverting, setIsConverting] = useState(false);
   const [message, setMessage] = useState("");
   const inputRef = useRef(null);
+  const fileKeysRef = useRef(new WeakMap());
+  const nextFileKeyRef = useRef(0);
   const activeFormat = useMemo(
     () => FORMATS.find((item) => item.id === format),
     [format],
@@ -243,6 +247,8 @@ export default function PdfConverter() {
   const chooseFormat = (nextFormat) => {
     setFormat(nextFormat);
     setFiles([]);
+    setDraggedImageIndex(null);
+    setDragOverImageIndex(null);
     setPlainText("");
     setMessage("");
     if (inputRef.current) inputRef.current.value = "";
@@ -289,6 +295,24 @@ export default function PdfConverter() {
     }
     setFiles([file]);
     setMessage("");
+  };
+
+  const getFileKey = (file) => {
+    if (!fileKeysRef.current.has(file)) {
+      fileKeysRef.current.set(file, `image-${nextFileKeyRef.current}`);
+      nextFileKeyRef.current += 1;
+    }
+    return fileKeysRef.current.get(file);
+  };
+
+  const moveImage = (fromIndex, toIndex) => {
+    if (fromIndex === toIndex || toIndex < 0 || toIndex >= files.length) return;
+    setFiles((current) => {
+      const reordered = [...current];
+      const [movedFile] = reordered.splice(fromIndex, 1);
+      reordered.splice(toIndex, 0, movedFile);
+      return reordered;
+    });
   };
 
   const convert = async () => {
@@ -473,8 +497,52 @@ export default function PdfConverter() {
                   aria-label="Выбранные изображения"
                 >
                   {files.map((file, index) => (
-                    <li key={`${file.name}-${file.lastModified}-${index}`}>
+                    <li
+                      key={getFileKey(file)}
+                      className={`${draggedImageIndex === index ? "dragging" : ""}${dragOverImageIndex === index ? " drag-over" : ""}`.trim()}
+                      onDragOver={(event) => {
+                        if (draggedImageIndex === null) return;
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        setDragOverImageIndex(index);
+                      }}
+                      onDrop={(event) => {
+                        if (draggedImageIndex === null) return;
+                        event.preventDefault();
+                        moveImage(draggedImageIndex, index);
+                        setDraggedImageIndex(null);
+                        setDragOverImageIndex(null);
+                      }}
+                    >
                       <span>{index + 1}</span>
+                      <button
+                        type="button"
+                        className="pdf-image-grip"
+                        draggable
+                        aria-label={`Изменить порядок ${file.name}. Позиция ${index + 1}`}
+                        title="Перетащите, чтобы изменить порядок"
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = "move";
+                          event.dataTransfer.setData("text/plain", String(index));
+                          setDraggedImageIndex(index);
+                          setDragOverImageIndex(index);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedImageIndex(null);
+                          setDragOverImageIndex(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
+                            return;
+                          }
+                          event.preventDefault();
+                          const nextIndex =
+                            index + (event.key === "ArrowUp" ? -1 : 1);
+                          moveImage(index, nextIndex);
+                        }}
+                      >
+                        <i className="bi bi-grip-horizontal" aria-hidden="true" />
+                      </button>
                       <strong>{file.name}</strong>
                       <button
                         type="button"

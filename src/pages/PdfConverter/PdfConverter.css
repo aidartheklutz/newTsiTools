@@ -117,7 +117,7 @@ body .pdf-browse-button {
 
 .pdf-image-list li {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 36px;
+  grid-template-columns: 30px 34px minmax(0, 1fr) 36px;
   align-items: center;
   gap: 10px;
   min-height: 46px;
@@ -125,6 +125,14 @@ body .pdf-browse-button {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: rgba(7, 5, 35, 0.35);
+  transition: border-color 140ms ease, background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+.pdf-image-list li.dragging { opacity: 0.5; }
+.pdf-image-list li.drag-over {
+  border-color: var(--link);
+  background: rgba(161, 149, 243, 0.12);
 }
 
 .pdf-image-list li > span {
@@ -159,12 +167,28 @@ body .pdf-image-list button {
   color: var(--text-muted);
 }
 
-body .pdf-image-list button:hover:not(:disabled) {
+body .pdf-image-list .pdf-image-remove:hover:not(:disabled) {
   border-color: transparent;
   background: transparent;
   color: var(--danger-text);
   transform: none;
 }
+
+body .pdf-image-list .pdf-image-grip {
+  color: var(--link);
+  cursor: grab;
+  font-size: 1.05rem;
+}
+
+body .pdf-image-list .pdf-image-grip:hover:not(:disabled),
+body .pdf-image-list .pdf-image-grip:focus-visible {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+  transform: none;
+}
+
+body .pdf-image-list .pdf-image-grip:active { cursor: grabbing; }
 
 .pdf-image-settings { margin-top: 26px; }
 .pdf-layout-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
