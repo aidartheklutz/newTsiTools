@@ -152,6 +152,9 @@ async function convertToPngBytes(file) {
 async function createImagesPdf(files, layout) {
   const { PDFDocument } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
+  pdf.setSubject(
+    `Images converted to PDF using TSITools\nИзображения собраны в PDF с помощью TSITools`,
+  );
   const a4Portrait = [595.28, 841.89];
   const a4Landscape = [841.89, 595.28];
 
