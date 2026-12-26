@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import "./CalcTables.css";
 import NavBar from "../../components/NavBar";
 import { CalculatorBackLink } from "./CalculatorBackLink";
+import { GpaPrintLink } from "./GpaPrintLink";
 import {
   FRESHMEN_GPA_STORAGE_KEY,
   freshmenFallSubjects,
@@ -78,6 +79,28 @@ export function FreshmenCalc() {
   };
 
   const overallGPA = calcGPA(freshmenSubjects);
+  const fallLabels = [
+    "Математика", "Иностранный язык", "Физика", "Информатика",
+    "Всемирная история искусства", "Основы креативного и критического мышления",
+    "Кыргызский язык", "Русский язык", "Всеобщая история", "География",
+    "Химия", "Биология", "Граждановедение", "История Кыргызстана",
+    "Кыргызская литература", "Русская литература",
+  ];
+  const springLabels = [
+    "Математика", "Английский язык", "Физика", "Информатика", "История искусства",
+    "Критическое мышление", "Кыргызский язык", "Русский язык", "Всемирная история",
+    "География", "Химия", "Биология", "Граждановедение", "История Кыргызстана",
+    "Кыргызская литература", "Русская литература", "Астрономия",
+  ];
+  const printTable = (tableTitle, subjects, labels) => ({
+    title: tableTitle,
+    gpa: calcGPA(subjects).toFixed(2),
+    rows: subjects.map((subject, index) => ({
+      name: labels[index],
+      credits: subject.credits,
+      grade: grades[subject.name],
+    })),
+  });
 
   const renderRow = (label, subj) => (
     <tr key={subj.name}>
@@ -106,6 +129,14 @@ export function FreshmenCalc() {
         <div className="center-0 gpa-calculator">
           <CalculatorBackLink />
           <h1>Первокурсники: Калькулятор GPA</h1>
+          <GpaPrintLink
+            title="Первокурсники: Калькулятор GPA"
+            overallGpa={overallGPA.toFixed(2)}
+            tables={[
+              printTable("Осенний семестр", freshmenFallSubjects, fallLabels),
+              printTable("Весенний семестр", freshmenSpringSubjects, springLabels),
+            ]}
+          />
           {/* TOTAL */}
           <div className="gpa-output">Общий GPA: {overallGPA.toFixed(2)}</div>
           {/* FALL */}

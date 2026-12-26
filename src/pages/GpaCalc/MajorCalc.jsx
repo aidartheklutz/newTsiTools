@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import NavBar from "../../components/NavBar";
 import "./CalcTables.css";
 import { CalculatorBackLink } from "./CalculatorBackLink";
+import { GpaPrintLink } from "./GpaPrintLink";
 import {
   courseYearLabels,
   getMajorFallSubjects,
@@ -126,6 +127,21 @@ function AvailableMajorCalc({ major, year, majorLabel }) {
           <h1>
             {majorLabel}, {yearLabel}: Калькулятор GPA
           </h1>
+          <GpaPrintLink
+            title={`${majorLabel}, ${yearLabel}: Калькулятор GPA`}
+            overallGpa={displayedOverallGpa?.toFixed(2) ?? "—"}
+            tables={[
+              {
+                title: "Осенний семестр",
+                gpa: gpa.toFixed(2),
+                rows: subjects.map((subject) => ({
+                  name: subject.name,
+                  credits: subject.credits,
+                  grade: grades[subject.id],
+                })),
+              },
+            ]}
+          />
           <div className="calc-table-wrapper">
             <h2>Осенний семестр</h2>
             <table className="calc-table">
