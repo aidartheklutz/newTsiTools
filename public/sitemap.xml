@@ -2,47 +2,82 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
   <url>
-    <loc>https://tsitools.org/</loc>
+    <loc>https://tsitools.vercel.app/</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/gpa</loc>
+    <loc>https://tsitools.vercel.app/gpa</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/gpa/freshmen</loc>
+    <loc>https://tsitools.vercel.app/gpa/freshmen</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/excusegen</loc>
+    <loc>https://tsitools.vercel.app/excusegen</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/wordcounter</loc>
+    <loc>https://tsitools.vercel.app/wordcounter</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/teamdiv</loc>
+    <loc>https://tsitools.vercel.app/teamdiv</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/affirmations</loc>
+    <loc>https://tsitools.vercel.app/affirmations</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/qrgen</loc>
+    <loc>https://tsitools.vercel.app/qrgen</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
   <url>
-    <loc>https://tsitools.org/about</loc>
+    <loc>https://tsitools.vercel.app/terms</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/wheel</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/converter</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/pdf-converter</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/countdown</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/tablegen</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/emailgen</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+
+  <url>
+    <loc>https://tsitools.vercel.app/about</loc>
     <lastmod>2026-07-07</lastmod>
   </url>
 
